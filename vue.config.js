@@ -1,6 +1,8 @@
 const path = require("node:path");
 process.env.VUE_APP_VERSION = require("./package.json").version;
 module.exports = {
+  lintOnSave: false,
+
   devServer: {
     progress: true,
     open: true,
@@ -27,11 +29,32 @@ module.exports = {
     // },
   },
   chainWebpack: (config) => {
-    config.module.rule("js").exclude.add(/\.worker\.js$/);
+    // Fix for mediainfo.js - use import-meta-loader to handle import.meta
+    config.module
+      .rule("import-meta")
+      .test(/mediainfo\.js/)
+      .use("import-meta-loader")
+      .loader("@open-wc/webpack-import-meta-loader")
+      .end();
+
+    // Fix for mediainfo.js - include src and CommonJS files, exclude ESM files
+    // config.module
+    //   .rule("js")
+    //   .include.add(path.resolve(__dirname, "src"))
+    //   .add(/node_modules[\\/]mediainfo\.js[\\/]dist[\\/]cjs/)
+    //   .end()
+    //   .exclude.add(/node_modules[\\/]mediainfo\.js[\\/]dist[\\/]esm/)
+    //   .add(/\.worker\.js$/);
 
     config.resolve.modules.add(path.resolve(__dirname, "src"), "node_modules");
 
     config.resolve.alias.set("@src", path.resolve(__dirname, "src"));
+
+    // Fix for mediainfo.js - force use CommonJS version instead of browser bundle
+    // config.resolve.alias.set(
+    //   "mediainfo.js",
+    //   path.resolve(__dirname, "node_modules/mediainfo.js/dist/cjs/index.cjs")
+    // );
 
     config.when(process.env.NODE_ENV === "development", (config) => {
       // devtool
@@ -94,6 +117,11 @@ module.exports = {
     "vuex-persist",
     "sql-formatter",
     "vue-router",
+    "mediainfo.js",
+    // 改用正则匹配 pnpm 路径
+    /\/mediainfo\.js@[\d.]+\/node_modules\/mediainfo\.js/,
+    /mediainfo\.js\/dist\/cjs/,
+    /mediaInfoFactory\.cjs/,
   ],
 
   pluginOptions: {

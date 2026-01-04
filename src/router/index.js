@@ -11,6 +11,11 @@ const routes = [
     component: HomeView,
   },
   {
+    path: "/mediainfo",
+    name: "mediainfo",
+    component: () => import("../views/MediaInfoView.vue"),
+  },
+  {
     path: "/about",
     name: "about",
     // route level code-splitting

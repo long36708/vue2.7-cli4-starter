@@ -10,9 +10,21 @@ if (process.env.NODE_ENV === "production") {
 }
 
 module.exports = {
-  presets: ["@vue/cli-plugin-babel/preset"],
+  presets: [
+    "@vue/cli-plugin-babel/preset",
+    [
+      "@babel/preset-env",
+      {
+        targets: "> 0.2%, not dead",
+        useBuiltIns: "usage",
+        corejs: "3",
+        modules: false,
+      },
+    ],
+  ],
   plugins: [
     "@babel/plugin-transform-optional-chaining",
+    "@babel/plugin-transform-nullish-coalescing-operator",
     ...prodPlugin,
   ],
 };
