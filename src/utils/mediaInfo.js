@@ -62,26 +62,29 @@ export function formatBitrate(bps) {
  * @returns {object} 解析后的媒体信息
  */
 export function parseMediaInfo(rawData) {
-  const track = rawData.track || [];
+  const track = rawData.media?.track || [];
   const generalTrack = track.find((t) => t["@type"] === "General");
   const videoTrack = track.find((t) => t["@type"] === "Video");
   const audioTrack = track.find((t) => t["@type"] === "Audio");
 
+  // Duration 是秒，需要转换为毫秒
+  const duration = generalTrack?.Duration ? parseFloat(generalTrack.Duration) * 1000 : 0;
+
   return {
     format: generalTrack?.Format || generalTrack?.Format_String,
-    duration: generalTrack?.Duration || 0,
-    bitrate: generalTrack?.BitRate || 0,
-    fileSize: generalTrack?.FileSize,
+    duration: duration,
+    bitrate: generalTrack?.BitRate ? parseInt(generalTrack.BitRate) : 0,
+    fileSize: generalTrack?.FileSize ? parseInt(generalTrack.FileSize) : undefined,
     video: videoTrack
       ? {
           codec:
             videoTrack.CodecID ||
             videoTrack.Format ||
             videoTrack.Format_String,
-          width: videoTrack.Width,
-          height: videoTrack.Height,
-          frameRate: videoTrack.FrameRate,
-          bitrate: videoTrack.BitRate,
+          width: videoTrack.Width ? parseInt(videoTrack.Width) : undefined,
+          height: videoTrack.Height ? parseInt(videoTrack.Height) : undefined,
+          frameRate: videoTrack.FrameRate ? parseFloat(videoTrack.FrameRate) : undefined,
+          bitrate: videoTrack.BitRate ? parseInt(videoTrack.BitRate) : undefined,
           aspectRatio:
             videoTrack.DisplayAspectRatio || videoTrack.PixelAspectRatio,
         }
@@ -92,9 +95,9 @@ export function parseMediaInfo(rawData) {
             audioTrack.CodecID ||
             audioTrack.Format ||
             audioTrack.Format_String,
-          sampleRate: audioTrack.SamplingRate,
-          channels: audioTrack.Channel_s_ || audioTrack.Channels,
-          bitrate: audioTrack.BitRate,
+          sampleRate: audioTrack.SamplingRate ? parseInt(audioTrack.SamplingRate) : undefined,
+          channels: audioTrack.Channels ? parseInt(audioTrack.Channels) : undefined,
+          bitrate: audioTrack.BitRate ? parseInt(audioTrack.BitRate) : undefined,
         }
       : null,
   };

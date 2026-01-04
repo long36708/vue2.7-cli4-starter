@@ -46,7 +46,7 @@ module.exports = {
     //   .exclude.add(/node_modules[\\/]mediainfo\.js[\\/]dist[\\/]esm/)
     //   .add(/\.worker\.js$/);
 
-    config.resolve.modules.add(path.resolve(__dirname, "src"), "node_modules");
+    // config.resolve.modules.add(path.resolve(__dirname, "src"), "node_modules");
 
     config.resolve.alias.set("@", path.resolve(__dirname, "src"));
 
@@ -119,9 +119,9 @@ module.exports = {
     "vue-router",
     "mediainfo.js",
     // 改用正则匹配 pnpm 路径
-    /\/mediainfo\.js@[\d.]+\/node_modules\/mediainfo\.js/,
-    /mediainfo\.js\/dist\/cjs/,
-    /mediaInfoFactory\.cjs/,
+    // /\/mediainfo\.js@[\d.]+\/node_modules\/mediainfo\.js/,
+    // /mediainfo\.js\/dist\/cjs/,
+    // /mediaInfoFactory\.cjs/,
   ],
 
   pluginOptions: {
