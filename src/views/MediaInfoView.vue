@@ -156,6 +156,12 @@
 <script>
 // const MediaInfo = require('mediainfo.js')
 import MediaInfo from "mediainfo.js";
+import {
+  formatFileSize,
+  formatDuration,
+  formatBitrate,
+  parseMediaInfo,
+} from "@/utils/mediaInfo";
 
 export default {
   name: "MediaInfoView",
@@ -172,19 +178,28 @@ export default {
     };
   },
   async mounted() {
+    console.log("=== MediaInfo 组件挂载 ===");
+    console.log("MediaInfo 库:", MediaInfo);
     try {
+      console.log("开始初始化 MediaInfo 实例...");
+      // this.mediaInfoInstance = await window.MediaInfo.default({
       this.mediaInfoInstance = await MediaInfo({
         format: "JSON",
         locateFile: (file) => {
+          console.log("定位 wasm 文件:", file);
           return `/MediaInfoModule.wasm`;
         },
       });
+      console.log("MediaInfo 实例初始化成功:", this.mediaInfoInstance);
     } catch (err) {
       console.error("初始化 MediaInfo 失败:", err);
       this.error = "无法初始化 MediaInfo，请确保浏览器支持 WebAssembly";
     }
   },
   methods: {
+    formatBitrate,
+    formatDuration,
+    formatFileSize,
     selectFile() {
       this.$refs.fileInput.click();
     },
@@ -202,11 +217,20 @@ export default {
       }
     },
     async processFile(file) {
+      console.log("=== 开始处理文件 ===");
+      console.log("文件信息:", {
+        name: file.name,
+        size: file.size,
+        type: file.type,
+      });
+
       if (!this.mediaInfoInstance) {
+        console.error("MediaInfo 实例不存在:", this.mediaInfoInstance);
         this.error = "MediaInfo 未正确初始化";
         return;
       }
 
+      console.log("MediaInfo 实例存在,开始处理...");
       this.currentFile = file;
       this.loading = true;
       this.error = null;
@@ -214,118 +238,50 @@ export default {
       this.rawInfo = null;
 
       try {
-        const fileSize = file.size;
-        const fileBuffer = await this.readFileChunk(file);
-
+        // 使用 analyzeData 的正确方式
+        // analyzeData 接收一个回调函数，该函数接收两个参数: (fileSize, readChunkCallback)
+        // readChunkCallback 接收两个参数: (chunkSize, chunkOffset) 并返回 Promise<ArrayBuffer>
+        console.log("调用 analyzeData 方法...");
         const result = await this.mediaInfoInstance.analyzeData(
-          fileSize,
-          (chunkSize, offset) => this.readChunk(file, chunkSize, offset)
+          file.size,
+          (chunkSize, chunkOffset) => {
+            console.log(`读取分块: chunkSize=${chunkSize}, chunkOffset=${chunkOffset}`);
+            return this.readChunk(file, chunkSize, chunkOffset);
+          }
         );
 
+        console.log("analyzeData 完成,结果:", result);
         this.rawInfo = result;
-        this.mediaInfo = this.parseMediaInfo(result);
+        this.mediaInfo = parseMediaInfo(result);
+        console.log("解析后的媒体信息:", this.mediaInfo);
       } catch (err) {
         console.error("分析文件失败:", err);
         this.error = `分析文件失败: ${err.message}`;
       } finally {
+        console.log("设置 loading = false");
         this.loading = false;
+        console.log("=== 文件处理完成 ===");
       }
     },
-    readFileChunk(file) {
+    readChunk(file, size, offset) {
+      console.log(`readChunk 被调用: size=${size}, offset=${offset}`);
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsArrayBuffer(file);
-      });
-    },
-    readChunk(file, chunkSize, offset) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        const slice = file.slice(offset, offset + chunkSize);
+        const slice = file.slice(offset, offset + size);
 
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
+        reader.onload = () => {
+          console.log(
+            `读取分块成功: offset=${offset}, size=${reader.result.byteLength}`
+          );
+          // MediaInfo 需要 Uint8Array，不是 ArrayBuffer
+          resolve(new Uint8Array(reader.result));
+        };
+        reader.onerror = (err) => {
+          console.error("读取分块失败:", err);
+          reject(err);
+        };
         reader.readAsArrayBuffer(slice);
       });
-    },
-    parseMediaInfo(rawData) {
-      const track = rawData.track || [];
-      const generalTrack = track.find((t) => t["@type"] === "General");
-      const videoTrack = track.find((t) => t["@type"] === "Video");
-      const audioTrack = track.find((t) => t["@type"] === "Audio");
-
-      return {
-        format: generalTrack?.Format || generalTrack?.Format_String,
-        duration: generalTrack?.Duration || 0,
-        bitrate: generalTrack?.BitRate || 0,
-        fileSize: generalTrack?.FileSize,
-        video: videoTrack
-          ? {
-              codec:
-                videoTrack.CodecID ||
-                videoTrack.Format ||
-                videoTrack.Format_String,
-              width: videoTrack.Width,
-              height: videoTrack.Height,
-              frameRate: videoTrack.FrameRate,
-              bitrate: videoTrack.BitRate,
-              aspectRatio:
-                videoTrack.DisplayAspectRatio || videoTrack.PixelAspectRatio,
-            }
-          : null,
-        audio: audioTrack
-          ? {
-              codec:
-                audioTrack.CodecID ||
-                audioTrack.Format ||
-                audioTrack.Format_String,
-              sampleRate: audioTrack.SamplingRate,
-              channels: audioTrack.Channel_s_ || audioTrack.Channels,
-              bitrate: audioTrack.BitRate,
-            }
-          : null,
-      };
-    },
-    formatFileSize(bytes) {
-      if (!bytes) return "-";
-      const units = ["B", "KB", "MB", "GB"];
-      let size = bytes;
-      let unitIndex = 0;
-
-      while (size >= 1024 && unitIndex < units.length - 1) {
-        size /= 1024;
-        unitIndex++;
-      }
-
-      return `${size.toFixed(2)} ${units[unitIndex]}`;
-    },
-    formatDuration(ms) {
-      if (!ms) return "-";
-      const seconds = ms / 1000;
-      const hours = Math.floor(seconds / 3600);
-      const minutes = Math.floor((seconds % 3600) / 60);
-      const secs = Math.floor(seconds % 60);
-
-      if (hours > 0) {
-        return `${hours}:${String(minutes).padStart(2, "0")}:${String(
-          secs
-        ).padStart(2, "0")}`;
-      }
-      return `${String(minutes).padStart(2, "0")}:${String(secs).padStart(
-        2,
-        "0"
-      )}`;
-    },
-    formatBitrate(bps) {
-      if (!bps) return "-";
-      const kbps = bps / 1000;
-      const mbps = kbps / 1000;
-
-      if (mbps >= 1) {
-        return `${mbps.toFixed(2)} Mbps`;
-      }
-      return `${kbps.toFixed(2)} Kbps`;
     },
   },
   beforeUnmount() {

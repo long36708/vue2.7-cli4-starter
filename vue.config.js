@@ -48,7 +48,7 @@ module.exports = {
 
     config.resolve.modules.add(path.resolve(__dirname, "src"), "node_modules");
 
-    config.resolve.alias.set("@src", path.resolve(__dirname, "src"));
+    config.resolve.alias.set("@", path.resolve(__dirname, "src"));
 
     // Fix for mediainfo.js - force use CommonJS version instead of browser bundle
     // config.resolve.alias.set(
