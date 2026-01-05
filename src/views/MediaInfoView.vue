@@ -157,9 +157,9 @@
 // const MediaInfo = require('mediainfo.js')
 import MediaInfo from "mediainfo.js";
 import {
-  formatFileSize,
-  formatDuration,
   formatBitrate,
+  formatDuration,
+  formatFileSize,
   parseMediaInfo,
 } from "@/utils/mediaInfo";
 
@@ -184,7 +184,7 @@ export default {
       console.log("开始初始化 MediaInfo 实例...");
       // this.mediaInfoInstance = await window.MediaInfo.default({
       this.mediaInfoInstance = await MediaInfo({
-        format: "JSON",
+        format: "object",
         locateFile: (file) => {
           console.log("定位 wasm 文件:", file);
           return `/MediaInfoModule.wasm`;
@@ -245,12 +245,15 @@ export default {
         const result = await this.mediaInfoInstance.analyzeData(
           file.size,
           (chunkSize, chunkOffset) => {
-            console.log(`读取分块: chunkSize=${chunkSize}, chunkOffset=${chunkOffset}`);
+            console.log(
+              `读取分块: chunkSize=${chunkSize}, chunkOffset=${chunkOffset}`
+            );
             return this.readChunk(file, chunkSize, chunkOffset);
           }
         );
 
         console.log("analyzeData 完成,结果:", result);
+        debugger;
         this.rawInfo = result;
         this.mediaInfo = parseMediaInfo(result);
         console.log("解析后的媒体信息:", this.mediaInfo);
