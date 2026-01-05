@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "core-js": "^3.8.3",
+    "debug": "^4.4.3",
     "mediainfo.js": "^0.3.6",
     "vue": "^2.7.16",
     "vue-router": "^3.6.5",
@@ -21,6 +22,9 @@
     "@babel/plugin-transform-optional-chaining": "^7.28.5",
     "@babel/preset-env": "^7.28.5",
     "@open-wc/webpack-import-meta-loader": "^0.4.7",
+    "@shikijs/engine-oniguruma": "^3.20.0",
+    "@shikijs/langs": "^3.20.0",
+    "@shikijs/themes": "^3.20.0",
     "@vue/cli-plugin-babel": "~4.5.19",
     "@vue/cli-plugin-eslint": "~4.5.19",
     "@vue/cli-plugin-router": "~4.5.19",
@@ -34,6 +38,7 @@
     "prettier": "^2.4.1",
     "sass": "^1.97.1",
     "sass-loader": "^10.5.2",
+    "shiki": "^3.20.0",
     "vue-template-compiler": "^2.7.16"
   }
 }

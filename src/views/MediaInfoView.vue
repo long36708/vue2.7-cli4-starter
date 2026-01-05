@@ -145,9 +145,10 @@
         <button class="toggle-btn" @click="showRawInfo = !showRawInfo">
           {{ showRawInfo ? "隐藏" : "显示" }}
         </button>
-        <pre v-if="showRawInfo" class="raw-info">{{
-          JSON.stringify(rawInfo, null, 2)
-        }}</pre>
+        <!--        <pre v-if="showRawInfo" class="raw-info">{{-->
+        <!--          JSON.stringify(rawInfo, null, 2)-->
+        <!--        }}</pre>-->
+        <div v-if="showRawInfo" v-html="html"></div>
       </div>
     </div>
   </div>
@@ -162,6 +163,11 @@ import {
   formatFileSize,
   parseMediaInfo,
 } from "@/utils/mediaInfo";
+// 直接导入主题和语言模块，只会打包你引入的内容
+import nord from "@shikijs/themes/nord";
+// `shiki/core` 不包含任何主题、语言或 wasm 二进制
+import { createHighlighterCore } from "shiki/core";
+import { createOnigurumaEngine } from "shiki/engine/oniguruma";
 
 export default {
   name: "MediaInfoView",
@@ -175,6 +181,7 @@ export default {
       rawInfo: null,
       showRawInfo: false,
       mediaInfoInstance: null,
+      html: "",
     };
   },
   async mounted() {
@@ -253,7 +260,6 @@ export default {
         );
 
         console.log("analyzeData 完成,结果:", result);
-        debugger;
         this.rawInfo = result;
         this.mediaInfo = parseMediaInfo(result);
         console.log("解析后的媒体信息:", this.mediaInfo);
@@ -263,6 +269,7 @@ export default {
       } finally {
         console.log("设置 loading = false");
         this.loading = false;
+        this.getRawInfoHtml();
         console.log("=== 文件处理完成 ===");
       }
     },
@@ -285,6 +292,30 @@ export default {
         };
         reader.readAsArrayBuffer(slice);
       });
+    },
+    async getRawInfoHtml() {
+      const highlighter = await createHighlighterCore({
+        themes: [
+          // 需要传入导入的模块，而不是字符串
+          nord,
+        ],
+        langs: [
+          import("@shikijs/langs/json"),
+          // shiki 会尝试使用模块的默认导出
+          // () => import("@shikijs/langs/json"),
+        ],
+        // `shiki/wasm` 包含内嵌为 base64 字符串的 wasm 二进制
+        engine: createOnigurumaEngine(import("shiki/wasm")),
+      });
+      const html = await highlighter.codeToHtml(
+        JSON.stringify(this.rawInfo, null, 2),
+        {
+          lang: "json",
+          theme: "nord",
+        }
+      );
+
+      this.html = html;
     },
   },
   beforeUnmount() {

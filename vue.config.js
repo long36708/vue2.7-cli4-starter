@@ -49,7 +49,39 @@ module.exports = {
     // config.resolve.modules.add(path.resolve(__dirname, "src"), "node_modules");
 
     config.resolve.alias.set("@", path.resolve(__dirname, "src"));
+    config.resolve.alias.set(
+      "shiki/bundle/web",
+      path.resolve(__dirname, "node_modules/shiki/dist/bundle-web.mjs")
+    );
+    // config.resolve.alias.set(
+    //   "@shikijs/langs",
+    //   path.resolve(__dirname, "node_modules/shiki/dist/langs")
+    // );
+    // config.resolve.alias.set(
+    //   "@shikijs/themes",
+    //   path.resolve(__dirname, "node_modules/shiki/dist/themes")
+    // );
 
+    config.resolve.alias.set(
+      "shiki/engine/oniguruma",
+      path.resolve(__dirname, "node_modules/shiki/dist/engine-oniguruma.mjs")
+    );
+    config.resolve.alias.set(
+      "shiki",
+      path.resolve(__dirname, "node_modules/shiki/dist")
+    );
+    config.resolve.alias.set(
+      "@shikijs/engine-oniguruma",
+      path.resolve(__dirname, "node_modules/@shikijs/engine-oniguruma/dist")
+    );
+    config.resolve.alias.set(
+      "@shikijs/langs",
+      path.resolve(__dirname, "node_modules/@shikijs/langs/dist")
+    );
+    config.resolve.alias.set(
+      "@shikijs/themes",
+      path.resolve(__dirname, "node_modules/@shikijs/themes/dist")
+    );
     // Fix for mediainfo.js - force use CommonJS version instead of browser bundle
     // config.resolve.alias.set(
     //   "mediainfo.js",
@@ -118,6 +150,8 @@ module.exports = {
     "sql-formatter",
     "vue-router",
     "mediainfo.js",
+    "@shikijs",
+    "shiki",
     // 改用正则匹配 pnpm 路径
     // /\/mediainfo\.js@[\d.]+\/node_modules\/mediainfo\.js/,
     // /mediainfo\.js\/dist\/cjs/,
